@@ -25,7 +25,7 @@ load_dotenv(BASE_DIR / ".env", override=False, encoding="utf-8")
 
 
 VERCEL_URL = "https://test-ai-nine-mu.vercel.app"
-OLLAMA_URL = os.getenv("OLLAMA_URL", "").rstrip("/")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "").strip()
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "").strip()
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b").strip()
 # Model riêng có khả năng nhận dạng âm thanh; cấu hình trong Vercel.
