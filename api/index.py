@@ -24,7 +24,6 @@ load_dotenv(PROJECT_DIR / ".env", override=False, encoding="utf-8")
 load_dotenv(BASE_DIR / ".env", override=False, encoding="utf-8")
 
 
-VERCEL_URL = "https://test-ai-nine-mu.vercel.app"
 OLLAMA_URL = os.getenv("OLLAMA_URL", "").strip()
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "").strip()
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b").strip()
