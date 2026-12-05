@@ -290,46 +290,17 @@ def chat():
 
 @app.post("/api/stt")
 def speech_to_text():
-    """
-    ESP32 gửi JSON: {"audio_base64": "...", "format": "wav"}.
-    Backend giải mã WAV rồi chuyển tiếp tới Ollama OpenAI-compatible API.
-    OLLAMA_STT_MODEL phải là model có hỗ trợ nhận đầu vào âm thanh.
-    """
-    if not OLLAMA_STT_MODEL:
-        return jsonify({
-            "error": "Chưa cấu hình OLLAMA_STT_MODEL trên Vercel.",
-            "detail": "Hãy đặt tên model có khả năng nhận dạng âm thanh rồi deploy lại."
-        }), 503
-
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify({"error": "Body phải là JSON hợp lệ."}), 400
-
-    audio_base64 = data.get("audio_base64", "")
-    audio_format = str(data.get("format", "wav")).lower().strip()
-
-    if not isinstance(audio_base64, str) or not audio_base64:
-        return jsonify({"error": "Thiếu trường audio_base64."}), 400
-    if audio_format != "wav":
-        return jsonify({"error": "Hiện chỉ hỗ trợ âm thanh WAV."}), 415
-
-    # Giới hạn dữ liệu đầu vào để tránh request quá lớn trên serverless.
-    if len(audio_base64) > 3_000_000:
-        return jsonify({"error": "Âm thanh quá lớn. Hãy giảm thời lượng ghi âm."}), 413
+    stt_url = os.environ.get("LOCAL_STT_URL", "").strip().rstrip("/")
+    if not stt_url:
+        return jsonify({"error": "Chua cau hinh LOCAL_STT_URL"}), 503
+    if not stt_url.endswith("/api/stt"):
+        stt_url += "/api/stt"
 
     try:
-        audio_bytes = base64.b64decode(audio_base64, validate=True)
-    except (binascii.Error, ValueError):
-        return jsonify({"error": "Dữ liệu audio_base64 không hợp lệ."}), 400
-
-    if len(audio_bytes) < 44 or audio_bytes[:4] != b"RIFF" or audio_bytes[8:12] != b"WAVE":
-        return jsonify({"error": "Dữ liệu gửi lên không phải file WAV hợp lệ."}), 400
-
-    if not OLLAMA_URL:
-        return jsonify({"error": "Chưa cấu hình OLLAMA_URL."}), 503
-
-
-
+        r = requests.post(stt_url, json=request.get_json(silent=True) or {}, timeout=30)
+        return (r.text, r.status_code, {"Content-Type": "application/json"})
+    except Exception as e:
+        return jsonify({"error": "Khong ket noi duoc STT local", "detail": str(e)}), 502
 # ============================================================
 # TƯ VẤN TỔ HỢP MÔN
 # ============================================================
