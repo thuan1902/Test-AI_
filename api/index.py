@@ -328,62 +328,6 @@ def speech_to_text():
     if not OLLAMA_URL:
         return jsonify({"error": "Chưa cấu hình OLLAMA_URL."}), 503
 
-    # requests tự tạo multipart boundary; không gửi Content-Type: application/json.
-    headers = ollama_headers()
-    headers.pop("Content-Type", None)
-    headers["Accept"] = "application/json"
-
-    try:
-        response = requests.post(
-            f"{OLLAMA_URL}/v1/audio/transcriptions",
-            headers=headers,
-            data={
-                "model": OLLAMA_STT_MODEL,
-                "language": "vi",
-                "response_format": "json",
-            },
-            files={"file": ("nova_recording.wav", audio_bytes, "audio/wav")},
-            timeout=REQUEST_TIMEOUT,
-        )
-        response.raise_for_status()
-
-        result = response.json()
-        if isinstance(result, dict):
-            recognized_text = str(result.get("text", "")).strip()
-        else:
-            recognized_text = str(result).strip()
-
-        if not recognized_text:
-            return jsonify({"error": "Model STT không trả về văn bản.", "detail": result}), 502
-
-        return jsonify({"text": recognized_text}), 200
-
-    except requests.exceptions.HTTPError as exc:
-        failed_response = exc.response
-        status = failed_response.status_code if failed_response is not None else 502
-        detail = (
-            ollama_error_message(failed_response)
-            if failed_response is not None
-            else str(exc)
-        )
-        app.logger.exception("Ollama STT HTTP error")
-        return jsonify({
-            "error": f"Ollama STT trả về HTTP {status}.",
-            "detail": detail,
-            "model": OLLAMA_STT_MODEL,
-        }), 502
-
-    except requests.exceptions.Timeout:
-        app.logger.exception("Ollama STT timeout")
-        return jsonify({"error": "Ollama STT hết thời gian chờ."}), 504
-
-    except requests.exceptions.RequestException as exc:
-        app.logger.exception("Ollama STT request failed")
-        return jsonify({"error": "Không thể kết nối dịch vụ Ollama STT.", "detail": str(exc)}), 502
-
-    except (ValueError, TypeError) as exc:
-        app.logger.exception("Ollama STT response parse failed")
-        return jsonify({"error": "Phản hồi STT không hợp lệ.", "detail": str(exc)}), 502
 
 
 # ============================================================
